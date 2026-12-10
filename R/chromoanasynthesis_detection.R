@@ -14,6 +14,17 @@
 #' @param max_region_size Maximum region size in bp (default: 10e6)
 #' @param cn_segment_window_extension Integer specifying how many segments beyond `min_cn_segments` to consider for window size increments (default: 20).
 #' @param cn_window_step_ratio Integer specifying the divisor for calculating the sliding window step size (default: 4, meaning step = win_size / 4).
+#' @param require_topology_evidence Logical (default: FALSE). When TRUE, the
+#'   "Possible chromoanasynthesis" tier additionally requires at least one
+#'   piece of SV-level structural corroboration (a tandem duplication or a
+#'   linked SV chain), not just a qualifying CN-gradient pattern. Without
+#'   this, "Possible" can be reached from CN-gradient windows alone, which is
+#'   appropriate when the CNV data is well-controlled (e.g. matched-normal
+#'   tumor calls) but lets noisy/hyper-segmented copy-number calls masquerade
+#'   as candidate events when there is no matched-normal subtraction step
+#'   (germline WGS). Regions that lose "Possible" status this way fall back
+#'   to "Unlikely chromoanasynthesis" rather than being silently dropped.
+#'   \code{detect_chromoanagenesis(germline_mode = TRUE)} sets this to TRUE.
 #' @return A list containing chromoanasynthesis detection results
 #' @details
 #' Enhanced detection methodology v2.0:
@@ -38,7 +49,8 @@ detect_chromoanasynthesis <- function(SV.sample,
                                   gradient_threshold = 0.4,
                                   max_region_size = 10e6,
                                   cn_segment_window_extension = 20, # New parameter
-                                  cn_window_step_ratio = 4) { # New parameter
+                                  cn_window_step_ratio = 4, # New parameter
+                                  require_topology_evidence = FALSE) {
 
     # Convert to data frames if needed
     if (is(SV.sample, "SVs")) {
@@ -158,7 +170,7 @@ detect_chromoanasynthesis <- function(SV.sample,
     summary_df <- do.call(rbind, lapply(region_results, function(x) x$summary))
 
     # Classify events
-    summary_df$classification <- classify_chromoanasynthesis_event(summary_df)
+    summary_df$classification <- classify_chromoanasynthesis_event(summary_df, require_topology_evidence = require_topology_evidence)
 
     result <- list(
         regions = gradient_regions,
@@ -337,6 +349,16 @@ find_gradient_windows <- function(chr_cnv,
 
 #' Remove redundant overlapping windows
 #'
+#' The sliding-window search in \code{find_gradient_windows()} probes several
+#' window sizes per chromosome, which routinely produces near-duplicate
+#' candidates that are nested inside one another rather than reciprocally
+#' overlapping (e.g. a 3 Mb window sitting fully inside a 9 Mb window covers
+#' 100\% of itself but well under \code{overlap_cutoff} of the larger one).
+#' Requiring *both* windows to individually clear \code{overlap_cutoff} misses
+#' that case, so a single broad noisy CN region can survive as several
+#' separate "events". Using the overlap fraction relative to the *smaller*
+#' window catches nested/multi-scale duplicates as well as reciprocal ones.
+#'
 #' @keywords internal
 remove_overlapping_windows <- function(windows, overlap_cutoff = 0.8) {
     if (length(windows) <= 1) return(windows)
@@ -363,9 +385,12 @@ remove_overlapping_windows <- function(windows, overlap_cutoff = 0.8) {
                 ovlp_size <- ovlp_end - ovlp_start
                 size_i <- windows[[i]]$end - windows[[i]]$start
                 size_j <- windows[[j]]$end - windows[[j]]$start
-                
-                # If overlap is high relative to both, discard one
-                if (ovlp_size / size_i > overlap_cutoff && ovlp_size / size_j > overlap_cutoff) {
+                smaller_size <- min(size_i, size_j)
+
+                # If the overlap covers most of the smaller window, treat as
+                # a duplicate -- catches both reciprocal overlap and one
+                # window being nested inside the other.
+                if (smaller_size > 0 && ovlp_size / smaller_size > overlap_cutoff) {
                     # Keep the one with better correlation or more segments
                     if (windows[[i]]$gradient_correlation >= windows[[j]]$gradient_correlation) {
                         keep[j] <- FALSE
@@ -644,8 +669,10 @@ calculate_chromoanasynthesis_complexity <- function(region, topology) {
 
 #' Classify chromoanasynthesis event
 #'
+#' @param require_topology_evidence Logical. See
+#'   \code{\link{detect_chromoanasynthesis}}.
 #' @keywords internal
-classify_chromoanasynthesis_event <- function(summary_df) {
+classify_chromoanasynthesis_event <- function(summary_df, require_topology_evidence = FALSE) {
 
     classifications <- character(nrow(summary_df))
 
@@ -668,9 +695,16 @@ classify_chromoanasynthesis_event <- function(summary_df) {
 
         criteria_met <- sum(c(has_cn_pattern, has_topology, not_bfb, is_local))
 
+        # A much lower bar than has_topology's >=3 threshold: any SV-level
+        # corroboration at all. Used only to gate the "Possible" tier in
+        # require_topology_evidence mode, so windows built from CN-gradient
+        # alone (zero tandem dups, zero linked chains) don't qualify even
+        # when the other 3 criteria happen to pass.
+        any_topology_support <- (row$max_chain_length >= 1) || (row$n_tandem_dups >= 1)
+
         if (strong_evidence || criteria_met == 4) {
             classifications[i] <- "Likely chromoanasynthesis"
-        } else if (criteria_met >= 3) {
+        } else if (criteria_met >= 3 && (!require_topology_evidence || any_topology_support)) {
             classifications[i] <- "Possible chromoanasynthesis"
         } else if (criteria_met >= 2) {
             classifications[i] <- "Unlikely chromoanasynthesis"

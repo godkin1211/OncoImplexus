@@ -4,7 +4,14 @@
 \alias{classify_chromoanasynthesis_event}
 \title{Classify chromoanasynthesis event}
 \usage{
-classify_chromoanasynthesis_event(summary_df)
+classify_chromoanasynthesis_event(
+  summary_df,
+  require_topology_evidence = FALSE
+)
+}
+\arguments{
+\item{require_topology_evidence}{Logical. See
+\code{\link{detect_chromoanasynthesis}}.}
 }
 \description{
 Classify chromoanasynthesis event

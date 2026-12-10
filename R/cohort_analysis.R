@@ -667,6 +667,163 @@ flag_recurrent_chromoplexy_artifacts <- function(results, artifact_window = 1000
     list(event_summary = events, artifact_regions = artifact_regions)
 }
 
+#' Diagnosis-aware cross-sample recurrence check for chromoanasynthesis regions
+#'
+#' Unlike chromoplexy -- a one-off, patient-specific catastrophe where any
+#' cross-sample recurrence at the same breakpoint is inherently suspicious
+#' (see \code{\link{flag_recurrent_chromoplexy_artifacts}}) -- germline
+#' chromoanasynthesis/complex genomic rearrangement calls can legitimately
+#' recur across *unrelated* patients who share a phenotype driven by the same
+#' disease locus (a recognized "genomic disorder" region, e.g. the PLP1 or
+#' MECP2-duplication loci). Blanket-downgrading recurrent regions would throw
+#' away exactly the kind of cohort-level signal a phenotype-driven rare-disease
+#' study is trying to find. This function therefore classifies recurrent
+#' regions instead of just flagging them:
+#' \itemize{
+#'   \item Recurrent AND every sharing sample has the *same* diagnosis group
+#'     -> \code{"candidate disease-associated hotspot"} (worth prioritizing,
+#'     not downgrading).
+#'   \item Recurrent AND sharing samples span *different*/unknown diagnosis
+#'     groups -> \code{"likely common CNV / noise"} (a shared locus across
+#'     unrelated phenotypes is more consistent with a common structural
+#'     polymorphism or a systematic CN-calling artifact than a
+#'     phenotype-specific rearrangement).
+#'   \item Seen in fewer than \code{min_samples} samples -> \code{"unique"}.
+#' }
+#'
+#' @param results A named list of chromoanagenesis results, an
+#'   \code{OncoImplexusCohort} object, or a directory of result \code{.rds}
+#'   files. Names (or \code{.rds} filenames) are used as sample IDs and
+#'   should match the names/\code{sample_id} values in \code{diagnosis_map}.
+#' @param diagnosis_map A named character vector (sample_id -> diagnosis
+#'   group) or a data.frame with \code{sample_id} and \code{diagnosis}
+#'   columns. Samples missing from the map are treated as unknown diagnosis,
+#'   so a region can never be called a same-diagnosis hotspot on their basis
+#'   alone.
+#' @param classifications Which \code{chromoanasynthesis$summary$classification}
+#'   values to include. Default \code{c("Likely chromoanasynthesis",
+#'   "Possible chromoanasynthesis")}.
+#' @param overlap_window Padding in bp used when deciding whether two
+#'   samples' regions represent the same locus (regions overlapping, or
+#'   within this distance of each other, are merged into one cluster).
+#'   Default 500000 (500 kb) -- much wider than the chromoplexy breakpoint
+#'   window, since these are CN windows spanning megabases, not point
+#'   breakpoints. Default 2.
+#' @param min_samples Minimum number of samples sharing a region before it is
+#'   considered recurrent.
+#' @return A list with \code{event_summary} (every qualifying region across
+#'   the cohort, with \code{recurrence_status}, \code{n_samples_sharing_region}
+#'   and \code{diagnoses_sharing_region} columns added) and
+#'   \code{recurrent_regions} (one row per cluster that met \code{min_samples},
+#'   for manual review/prioritization).
+#' @export
+flag_chromoanasynthesis_recurrence <- function(results,
+                                                diagnosis_map,
+                                                classifications = c("Likely chromoanasynthesis", "Possible chromoanasynthesis"),
+                                                overlap_window = 5e5,
+                                                min_samples = 2) {
+    results_list <- coerce_chromoplexy_results_list(results)
+    dm <- if (is.data.frame(diagnosis_map)) {
+        stats::setNames(as.character(diagnosis_map$diagnosis), diagnosis_map$sample_id)
+    } else {
+        diagnosis_map
+    }
+
+    region_rows <- list()
+    for (sid in names(results_list)) {
+        res <- unwrap_chromoanagenesis_result(results_list[[sid]])
+        cs <- if (!is.null(res$chromoanasynthesis)) res$chromoanasynthesis else res
+        summ <- cs$summary
+        if (is.null(summ) || nrow(summ) == 0) next
+        summ <- summ[summ$classification %in% classifications, , drop = FALSE]
+        if (nrow(summ) == 0) next
+        summ$sample_id <- sid
+        summ$diagnosis <- if (sid %in% names(dm)) unname(dm[[sid]]) else NA_character_
+        region_rows[[sid]] <- summ
+    }
+
+    all_regions <- bind_rows_or_empty(region_rows)
+    if (nrow(all_regions) == 0) {
+        all_regions$recurrence_status <- character(0)
+        all_regions$n_samples_sharing_region <- integer(0)
+        all_regions$diagnoses_sharing_region <- character(0)
+        return(list(event_summary = all_regions, recurrent_regions = data.frame()))
+    }
+
+    all_regions$cluster_id <- NA_integer_
+    all_regions$recurrence_status <- NA_character_
+    all_regions$n_samples_sharing_region <- NA_integer_
+    all_regions$diagnoses_sharing_region <- NA_character_
+
+    # Single-linkage interval merge per chromosome: sort by start, extend the
+    # current cluster's running end as long as the next region starts within
+    # overlap_window of it, otherwise start a new cluster.
+    cluster_counter <- 0L
+    for (chr in unique(all_regions$chrom)) {
+        idx <- which(all_regions$chrom == chr)
+        idx <- idx[order(all_regions$start[idx])]
+        cur_end <- -Inf
+        for (i in idx) {
+            if (all_regions$start[i] > cur_end + overlap_window) {
+                cluster_counter <- cluster_counter + 1L
+            }
+            all_regions$cluster_id[i] <- cluster_counter
+            cur_end <- max(cur_end, all_regions$end[i])
+        }
+    }
+
+    recurrent_regions <- list()
+    for (cl in unique(all_regions$cluster_id)) {
+        member_idx <- which(all_regions$cluster_id == cl)
+        members <- all_regions[member_idx, , drop = FALSE]
+        samples <- sort(unique(members$sample_id))
+        n_samples <- length(samples)
+        known_diagnoses <- sort(unique(members$diagnosis[!is.na(members$diagnosis)]))
+        same_diagnosis <- n_samples >= min_samples &&
+            !any(is.na(members$diagnosis)) &&
+            length(unique(members$diagnosis)) == 1
+
+        status <- if (n_samples < min_samples) {
+            "unique"
+        } else if (same_diagnosis) {
+            "candidate disease-associated hotspot"
+        } else {
+            "likely common CNV / noise"
+        }
+
+        all_regions$recurrence_status[member_idx] <- status
+        all_regions$n_samples_sharing_region[member_idx] <- n_samples
+        all_regions$diagnoses_sharing_region[member_idx] <- paste(known_diagnoses, collapse = ",")
+
+        if (n_samples >= min_samples) {
+            recurrent_regions[[length(recurrent_regions) + 1]] <- data.frame(
+                cluster_id = cl,
+                chrom = members$chrom[1],
+                start = min(members$start),
+                end = max(members$end),
+                n_samples = n_samples,
+                samples = paste(samples, collapse = ","),
+                diagnoses = paste(known_diagnoses, collapse = ","),
+                recurrence_status = status,
+                stringsAsFactors = FALSE
+            )
+        }
+    }
+
+    recurrent_regions_df <- bind_rows_or_empty(recurrent_regions)
+    if (nrow(recurrent_regions_df) > 0) {
+        recurrent_regions_df <- recurrent_regions_df[
+            order(-recurrent_regions_df$n_samples, recurrent_regions_df$chrom, recurrent_regions_df$start),
+            , drop = FALSE
+        ]
+    }
+
+    all_regions <- all_regions[order(-(all_regions$recurrence_status == "candidate disease-associated hotspot"),
+                                      all_regions$chrom, all_regions$start), , drop = FALSE]
+
+    list(event_summary = all_regions, recurrent_regions = recurrent_regions_df)
+}
+
 coerce_chromoplexy_results_list <- function(results) {
     if (inherits(results, "OncoImplexusCohort")) {
         out <- results@results

@@ -15,7 +15,8 @@ detect_chromoanasynthesis(
   gradient_threshold = 0.4,
   max_region_size = 1e+07,
   cn_segment_window_extension = 20,
-  cn_window_step_ratio = 4
+  cn_window_step_ratio = 4,
+  require_topology_evidence = FALSE
 )
 }
 \arguments{
@@ -34,6 +35,18 @@ detect_chromoanasynthesis(
 \item{cn_segment_window_extension}{Integer specifying how many segments beyond `min_cn_segments` to consider for window size increments (default: 20).}
 
 \item{cn_window_step_ratio}{Integer specifying the divisor for calculating the sliding window step size (default: 4, meaning step = win_size / 4).}
+
+\item{require_topology_evidence}{Logical (default: FALSE). When TRUE, the
+"Possible chromoanasynthesis" tier additionally requires at least one
+piece of SV-level structural corroboration (a tandem duplication or a
+linked SV chain), not just a qualifying CN-gradient pattern. Without
+this, "Possible" can be reached from CN-gradient windows alone, which is
+appropriate when the CNV data is well-controlled (e.g. matched-normal
+tumor calls) but lets noisy/hyper-segmented copy-number calls masquerade
+as candidate events when there is no matched-normal subtraction step
+(germline WGS). Regions that lose "Possible" status this way fall back
+to "Unlikely chromoanasynthesis" rather than being silently dropped.
+\code{detect_chromoanagenesis(germline_mode = TRUE)} sets this to TRUE.}
 }
 \value{
 A list containing chromoanasynthesis detection results

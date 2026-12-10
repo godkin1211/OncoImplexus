@@ -35,10 +35,17 @@
 #'   \code{\link{flag_locally_clustered_breakpoints}}) are removed before any
 #'   detection runs, and \code{min_chromoplexy_chromosomes}/\code{max_neighbors}
 #'   default to stricter values unless explicitly overridden. The removed
-#'   breakpoint report is returned in \code{result$germline_qc}. This does
-#'   not replace cohort-level checks -- see
-#'   \code{\link{flag_recurrent_chromoplexy_artifacts}} for flagging events
-#'   that recur across unrelated samples once more than one is available.
+#'   breakpoint report is returned in \code{result$germline_qc}. It also sets
+#'   \code{detect_chromoanasynthesis()}'s \code{require_topology_evidence = TRUE},
+#'   so a hyper-segmented/noisy CN profile with no corroborating SV evidence
+#'   (tandem duplication or linked SV chain) can no longer reach the
+#'   "Possible chromoanasynthesis" tier on CN-gradient alone -- again because
+#'   germline calls lack the matched-normal step that keeps CNV segmentation
+#'   noise down in somatic pipelines. This does not replace cohort-level
+#'   checks -- see \code{\link{flag_recurrent_chromoplexy_artifacts}} and
+#'   \code{\link{flag_chromoanasynthesis_recurrence}} for flagging/classifying
+#'   events that recur across unrelated samples once more than one is
+#'   available.
 #' @param germline_artifact_window Window in bp for the germline local-cluster
 #'   pre-filter (default: 1000). Only used when \code{germline_mode = TRUE}.
 #' @param germline_artifact_min_count Minimum number of distinct SVs in a
@@ -264,7 +271,8 @@ detect_chromoanagenesis <- function(SV.sample,
             SV.sample = SV.sample,
             CNV.sample = CNV.sample,
             min_tandem_dups = min_chromoanasynthesis_tandem_dups,
-            max_region_size = max_region_size # Pass new parameter
+            max_region_size = max_region_size, # Pass new parameter
+            require_topology_evidence = germline_mode
         )
 
         results$chromoanasynthesis <- chromoanasynthesis_result

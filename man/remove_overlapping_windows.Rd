@@ -7,6 +7,14 @@
 remove_overlapping_windows(windows, overlap_cutoff = 0.8)
 }
 \description{
-Remove redundant overlapping windows
+The sliding-window search in \code{find_gradient_windows()} probes several
+window sizes per chromosome, which routinely produces near-duplicate
+candidates that are nested inside one another rather than reciprocally
+overlapping (e.g. a 3 Mb window sitting fully inside a 9 Mb window covers
+100\% of itself but well under \code{overlap_cutoff} of the larger one).
+Requiring *both* windows to individually clear \code{overlap_cutoff} misses
+that case, so a single broad noisy CN region can survive as several
+separate "events". Using the overlap fraction relative to the *smaller*
+window catches nested/multi-scale duplicates as well as reciprocal ones.
 }
 \keyword{internal}
