@@ -549,6 +549,7 @@ print.chromoanagenesis <- function(x, ...) {
 #'
 #' @param object Chromoanagenesis result object
 #' @param ... Additional arguments
+#' @method summary chromoanagenesis
 #' @export
 summary.chromoanagenesis <- function(object, ...) {
 

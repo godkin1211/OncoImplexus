@@ -998,6 +998,7 @@ print.mixed_mechanisms <- function(x, ...) {
 #'
 #' @param object Mixed mechanisms result object
 #' @param ... Additional arguments
+#' @method summary mixed_mechanisms
 #' @export
 summary.mixed_mechanisms <- function(object, ...) {
 
