@@ -1,23 +1,14 @@
-# Regression / documentation test for a behavior discovered while
-# investigating a TP53 driver-gene question: classify_chromothripsis()
-# (R/scoring_functions.R) is inherently a per-chromosome classifier -- its
-# output data.frame never has start/end columns, by design (chromothripsis
-# is chromosome-scale shattering, not a single sub-region).
+# annotate_chromoanagenesis() (R/gene_annotation_utils.R) uses the
+# start/end columns of the chromothripsis classification table as the
+# impacted region, and falls back to the entire chromosome (1 - 500e6) only
+# when those columns are absent.
 #
-# annotate_chromoanagenesis() (R/gene_annotation_utils.R) handles this by
-# falling back to the entire chromosome (1 - 500e6) as the "impacted
-# region" whenever start/end are absent from the classification table.
-# That means EVERY gene anywhere on a "High confidence" chromothripsis
-# chromosome gets reported as impacted, even one far from any real
-# breakpoint -- this is semantically defensible (chromothripsis affects
-# the whole chromosome) but worth locking down explicitly, since it's easy
-# to mistake the driver-gene table for breakpoint-level precision (which
-# chromoplexy and chromoanasynthesis annotations in the same function
-# actually provide, from real coordinates).
-#
-# This test does not assert that behavior is wrong -- it documents and
-# pins down the current, intentional fallback so future refactors notice
-# if they change it silently.
+# Before 1.5.0, classify_chromothripsis() dropped the start/end that
+# statistical_criteria() computes for each SV cluster, so the fallback was
+# always taken and every gene on a "High confidence" chromosome was reported
+# as impacted (this surfaced while checking a TP53 driver-gene hit). The
+# tests below pin both paths, and the pipeline-level test guards that the
+# real coordinates keep flowing through classify_chromothripsis().
 
 skip_if_not_installed("GenomicRanges")
 skip_if_not_installed("IRanges")
@@ -85,4 +76,21 @@ test_that("real start/end on a chromothripsis classification row is honored inst
   # at 450Mb must NOT appear once real coordinates are available.
   expect_equal(annot$all_impacted_genes$Gene, "GENE_NEAR_REAL_BREAKPOINT")
   expect_equal(annot$all_impacted_genes$Region, "1:900000-1100000")
+})
+
+test_that("classify_chromothripsis() keeps the SV-cluster start/end from chromSummary", {
+  chrom_summary <- data.frame(
+    chrom = "1", start = 900000, end = 1100000,
+    clusterSize = 12, clusterSize_including_TRA = 12, number_TRA = 0,
+    max_number_oscillating_CN_segments_2_states = 8,
+    max_number_oscillating_CN_segments_3_states = 8,
+    pval_fragment_joins = 0.5, inter_pval_fragment_joins = NA,
+    pval_exp_cluster = 1e-6, chr_breakpoint_enrichment = 1e-6,
+    stringsAsFactors = FALSE
+  )
+  out <- classify_chromothripsis(methods::new("chromoth", chromSummary = chrom_summary))
+
+  expect_true(all(c("start", "end") %in% colnames(out)))
+  expect_equal(out$start[out$chrom == "1"], 900000)
+  expect_equal(out$end[out$chrom == "1"], 1100000)
 })

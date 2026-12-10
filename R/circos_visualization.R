@@ -366,7 +366,8 @@ extract_chromoanagenesis_regions <- function(chromoanagenesis_result, mechanisms
                     ct_summary <- chromoanagenesis_result$chromothripsis$detection_output@chromSummary
                     
                     # Merge to get coordinates if not already present or to update them
-                    ct_with_coords <- merge(ct_regions, ct_summary[, c("chrom", "start", "end")],
+                    ct_with_coords <- merge(ct_regions[, setdiff(colnames(ct_regions), c("start", "end")), drop = FALSE],
+                                           ct_summary[, c("chrom", "start", "end")],
                                            by = "chrom", all.x = TRUE)
                 } else {
                     # Fallback: assume start/end are in classification table (e.g. from mock or modified objects)

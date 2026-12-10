@@ -308,7 +308,10 @@ classify_chromothripsis <- function(chromoth_output,
     }
 
     # Select key columns for output
-    output_cols <- c("chrom", "classification", "confidence_score", "confidence_category",
+    # start/end are the SV-cluster bounds from statistical_criteria(); keeping
+    # them lets downstream annotation use the real region instead of the
+    # whole chromosome.
+    output_cols <- c("chrom", "start", "end", "classification", "confidence_score", "confidence_category",
                     "clusterSize", "clusterSize_including_TRA", "number_TRA",
                     "max_number_oscillating_CN_segments_2_states",
                     "max_number_oscillating_CN_segments_3_states",
