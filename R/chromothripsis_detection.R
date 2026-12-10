@@ -35,9 +35,10 @@ setMethod("initialize", "SVs", function(.Object, ...) {
     if (length(.Object@sv_id) == 0) {
         .Object@sv_id <- as.character(1:length(.Object@chrom1))
     } else if (length(.Object@sv_id) != length(.Object@chrom1)) {
-        # This handles subsetting issues where sv_id might get out of sync
-        warning("sv_id length mismatch. Resetting to sequential.")
-        .Object@sv_id <- as.character(1:length(.Object@chrom1))
+        # Never renumber silently: sv_id is how events, reports and exported
+        # VCFs trace back to the original calls.
+        stop(sprintf("sv_id has length %d but there are %d SVs; subset sv_id with the same index as the coordinates.",
+                     length(.Object@sv_id), length(.Object@chrom1)))
     }
 
     if (length(.Object@chrom1) != length(.Object@SVtype) || length(.Object@chrom1) != length(.Object@chrom2)) stop("slots lengths are not all equal")
