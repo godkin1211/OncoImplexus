@@ -569,11 +569,15 @@ if (!is.null(res$chromoanasynthesis) && res$chromoanasynthesis$total_regions > 0
   
   display_cols <- c("region_id", "chrom", "start", "end", "classification", "max_chain_length", "repair_signature")
   display_cols <- intersect(display_cols, colnames(cs_sum))
-  
-  datatable(cs_sum[, display_cols],
+
+  cs_dt <- datatable(cs_sum[, display_cols],
             options = list(scrollX = TRUE),
-            caption = "Chromoanasynthesis Regions with Molecular Evidence") %>%
-    formatStyle("repair_signature", color = "#1b5e20", fontWeight = "bold")
+            caption = "Chromoanasynthesis Regions with Molecular Evidence")
+
+  if ("repair_signature" %in% display_cols) {
+    cs_dt <- cs_dt %>% formatStyle("repair_signature", color = "#1b5e20", fontWeight = "bold")
+  }
+  cs_dt
 } else {
   cat("No chromoanasynthesis regions detected.")
 }

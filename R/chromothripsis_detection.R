@@ -223,15 +223,15 @@ cluster.SV <- function(SV.sample, min.Size = 1, chromNames) {
     n_intra <- length(ind.chr)
     node_indices <- 1:n_intra
 
-    adjMatrix <- matrix(0, nrow = n_intra, ncol = n_intra)
+    # Build the graph directly from the overlap edge list instead of a dense
+    # n_intra x n_intra adjacency matrix, which exhausts memory (O(n_intra^2))
+    # for SV-dense somatic tumor samples.
     if (nrow(ovlp.chr) > 0) {
-        adjMatrix[ovlp.chr[, 1] + (ovlp.chr[, 2] - 1) * n_intra] <- 1
-        adjMatrix[ovlp.chr[, 2] + (ovlp.chr[, 1] - 1) * n_intra] <- 1
+        ft <- cbind(as.character(ovlp.chr[, 1]), as.character(ovlp.chr[, 2]))
+        gn <- ftM2graphNEL(ft, V = as.character(node_indices), edgemode = "undirected")
+    } else {
+        gn <- new("graphNEL", nodes = as.character(node_indices), edgemode = "undirected")
     }
-    rownames(adjMatrix) <- node_indices
-    colnames(adjMatrix) <- node_indices
-    g1 <- graphAM(adjMat = adjMatrix)
-    gn <- as(g1, "graphNEL")
     cmpnt <- connComp(gn) ## finds the clusters
 
     ind.LargComp <- which(sapply(cmpnt, length) >= min.Size)
