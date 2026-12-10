@@ -17,7 +17,7 @@ Unlike traditional tools that often focus on a single phenomenon, OncoImplexus s
 ### 2. Superior Sensitivity & Robustness
 - **Corrected Statistical Models**: Addresses limitations in random-join tests and coordinate biases found in legacy frameworks.
 - **Data Self-Healing**: Adaptive parsing of SV/Strand conflicts ensures compatibility with diverse clinical VCFs (e.g., DRAGEN, Manta).
-- **Optimized Signal-to-Noise**: employs a standardized **1kb minimum SV size filter** to remove background noise that confounds statistical tests.
+- **Optimized Signal-to-Noise**: the standard workflow (e.g. `sample2report.R`) sets `read_sv_vcf(..., min_sv_size = 1000)` to remove background noise that confounds statistical tests. (`read_sv_vcf()`'s own built-in default is 50bp if `min_sv_size` is left unset — pass `min_sv_size = 1000` explicitly to match this recommendation.)
 - **Benchmark Performance**: Demonstrated significantly improved detection prevalence in benchmarks (e.g., PCAWG Bladder-TCC) compared to legacy tools.
 
 ### 3. Biological & Clinical Depth

@@ -12,7 +12,7 @@ detect_chromoanagenesis(
   detect_chromoplexy = TRUE,
   detect_chromoanasynthesis = TRUE,
   gene_granges = NULL,
-  min_chromothripsis_size = 1,
+  min_chromothripsis_size = 6,
   min_chromoplexy_chromosomes = 3,
   min_chromoanasynthesis_tandem_dups = 3,
   max_path_search = 50,
@@ -43,7 +43,13 @@ If NULL, only SV-only chromoplexy detection is run.}
 
 \item{gene_granges}{Optional GRanges object containing gene models for driver impact annotation}
 
-\item{min_chromothripsis_size}{Minimum SV cluster size for chromothripsis (default: 1)}
+\item{min_chromothripsis_size}{Minimum SV cluster size for chromothripsis (default: 6).
+\code{classify_chromothripsis()} requires at least 6 intra-chromosomal SVs in a
+cluster to report anything other than "Not chromothripsis", so values below 6
+only let sub-threshold noise flow further into the pipeline without being able
+to change the final classification. 6 is also the floor of every sample-type
+recommendation in \code{inst/doc/PARAMETER_TUNING_GUIDE.md} (5-7 for panel
+sequencing, 7-8 for low-coverage WGS, 10 for high-quality WGS).}
 
 \item{min_chromoplexy_chromosomes}{Minimum number of chromosomes involved in a chromoplexy chain}
 

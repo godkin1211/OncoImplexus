@@ -275,10 +275,13 @@ cluster.SV <- function(SV.sample, min.Size = 1, chromNames) {
 #' Identifies clusters of interleaved SVs and calculates statistical metrics for each chromosome (chromosomes 1-22 and X)
 #' @param SV.sample an instance of class SVs
 #' @param seg.sample an instance of class CNVsegs
-#' @param min.Size minimum number of interleaved SVs required to report a cluster. Default is 1
+#' @param min.Size minimum number of interleaved SVs required to report a cluster.
+#'   Default is 6, matching the floor of \code{classify_chromothripsis()}'s own
+#'   classification thresholds (see \code{min_chromothripsis_size} on
+#'   \code{\link{detect_chromoanagenesis}}).
 #' @param genome reference genome (hg19 or hg38)
 #' @export
-detect_chromothripsis <- function(SV.sample, seg.sample, min.Size = 1, genome = "hg19") {
+detect_chromothripsis <- function(SV.sample, seg.sample, min.Size = 6, genome = "hg19") {
     cat("Running..\n\n\n")
     if (!is(SV.sample, "SVs")) {
         stop("SV.sample must be a SVs object")

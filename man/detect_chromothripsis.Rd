@@ -9,7 +9,7 @@
 }
 
 \usage{
-detect_chromothripsis(SV.sample, seg.sample, min.Size = 1, genome = "hg19")
+detect_chromothripsis(SV.sample, seg.sample, min.Size = 6, genome = "hg19")
 }
 \arguments{
 	\item{SV.sample}{
@@ -21,7 +21,9 @@ detect_chromothripsis(SV.sample, seg.sample, min.Size = 1, genome = "hg19")
 		A \link{CNVsegs} object that contains the copy number segmentation results for the sample.
 	}
 	\item{min.Size}{
-		Minimum number of interleaved SVs required to report a cluster. Default is 1.
+		Minimum number of interleaved SVs required to report a cluster. Default is 6,
+		matching the floor of \code{classify_chromothripsis()}'s own classification
+		thresholds (see \code{min_chromothripsis_size} on \link{detect_chromoanagenesis}).
 	}
 	\item{genome}{
 		Reference human genome assembly. hg19 or hg38 (Default is hg19).

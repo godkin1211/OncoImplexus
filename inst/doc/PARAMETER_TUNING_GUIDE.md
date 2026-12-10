@@ -12,7 +12,7 @@ result <- detect_chromoanagenesis(
     CNV.sample = cnv_data,
     
     # Chromothripsis defaults
-    min_chromothripsis_size = 1,
+    min_chromothripsis_size = 6,
     
     # Chromoplexy defaults  
     min_chromoplexy_chromosomes = 3,
@@ -29,7 +29,7 @@ result <- detect_chromoanagenesis(
 
 ## Chromothripsis Detection Parameters
 
-### `min_chromothripsis_size` (default: 1)
+### `min_chromothripsis_size` (default: 6)
 
 Controls the minimum number of clustered SVs required to consider a region as chromothripsis.
 

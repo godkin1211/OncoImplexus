@@ -11,7 +11,13 @@
 #' @param detect_chromothripsis Detect chromothripsis events (default: TRUE)
 #' @param detect_chromoplexy Detect chromoplexy events (default: TRUE)
 #' @param detect_chromoanasynthesis Detect chromoanasynthesis events (default: TRUE)
-#' @param min_chromothripsis_size Minimum SV cluster size for chromothripsis (default: 1)
+#' @param min_chromothripsis_size Minimum SV cluster size for chromothripsis (default: 6).
+#'   \code{classify_chromothripsis()} requires at least 6 intra-chromosomal SVs in a
+#'   cluster to report anything other than "Not chromothripsis", so values below 6
+#'   only let sub-threshold noise flow further into the pipeline without being able
+#'   to change the final classification. 6 is also the floor of every sample-type
+#'   recommendation in \code{inst/doc/PARAMETER_TUNING_GUIDE.md} (5-7 for panel
+#'   sequencing, 7-8 for low-coverage WGS, 10 for high-quality WGS).
 #' @param min_chromoplexy_chromosomes Minimum number of chromosomes involved in a chromoplexy chain
 #' @param min_chromoanasynthesis_tandem_dups Minimum number of tandem duplications in a chromoanasynthesis region
 #' @param max_path_search Maximum number of paths to search during chromoplexy detection
@@ -107,7 +113,7 @@ detect_chromoanagenesis <- function(SV.sample,
                                    detect_chromoplexy = TRUE,
                                    detect_chromoanasynthesis = TRUE,
                                    gene_granges = NULL, # New parameter
-                                   min_chromothripsis_size = 1,
+                                   min_chromothripsis_size = 6,
                                    min_chromoplexy_chromosomes = 3,
                                    min_chromoanasynthesis_tandem_dups = 3,
                                    max_path_search = 50,
