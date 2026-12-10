@@ -29,13 +29,11 @@ tests/validation/validation_summary.txt
 WGS_results/
 tmp/
 temp/
-tests/
 # Editor/System files
 .DS_Store
 .vscode/
 .idea/
 .claude/
-.gitignore
 *.swp
 *~
 

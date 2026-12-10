@@ -25,7 +25,7 @@ Imports: GenomicRanges, IRanges, MASS, ggplot2, grid, gridExtra,
 Suggests: vcfR, BSgenome.Hsapiens.UCSC.hg19,
     BSgenome.Hsapiens.UCSC.hg38, TxDb.Hsapiens.UCSC.hg19.knownGene,
     TxDb.Hsapiens.UCSC.hg38.knownGene, org.Hs.eg.db, clusterProfiler,
-    rtracklayer, BiocIO, Biostrings, XVector, survival
+    rtracklayer, BiocIO, Biostrings, XVector, survival, testthat (>= 3.0.0)
 License: MIT + file LICENSE
 URL: https://github.com/godkin1211/OncoImplexus
 BugReports: https://github.com/godkin1211/OncoImplexus/issues
@@ -33,6 +33,7 @@ Repository: GitHub
 LazyData: no
 Encoding: UTF-8
 RoxygenNote: 7.3.3
+Config/testthat/edition: 3
 Collate:
     'ancillary_functions.R'
     'breakpoint_sequence_analysis.R'
