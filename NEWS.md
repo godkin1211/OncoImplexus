@@ -28,6 +28,18 @@
 * Germline chromoanasynthesis calls are hardened against noisy CN profiles:
   new `require_topology_evidence` (enabled by `germline_mode`) and better
   de-duplication of nested sliding windows.
+* `SVs()` now raises an error when `sv_id` and the coordinates differ in
+  length. It used to warn and renumber `sv_id` from 1, which silently broke
+  the link between events, reports and exported VCFs and the original calls.
+
+## Removed
+
+* The exported debugging helpers `debug_circos_svs()`,
+  `debug_chromoanagenesis_result()` and `debug_mixed_mechanisms()`.
+* The unused `*_v2` chromoplexy evaluation functions
+  (`evaluate_chromoplexy_chain_v2()` and helpers). They were not exported, had
+  no callers and depended on functions that no longer exist; detection uses
+  the `_v3` pipeline.
 
 ## Bug fixes
 
@@ -44,3 +56,6 @@
 
 * Added a testthat suite with regression tests for the fixes above, run on
   GitHub Actions for pushes and pull requests.
+* Added an `R CMD check` workflow. `.Rbuildignore` now keeps local sample data
+  and analysis scripts out of source tarballs, and `LICENSE` is the DCF stub
+  required by `MIT + file LICENSE` (full text in `LICENSE.md`).
