@@ -23,3 +23,17 @@
 ^inputfiles$
 ^ForPaper$
 ^comments_.*\.md$
+# Local analysis inputs/outputs: never ship sample data in a source tarball.
+^[^/]+\.vcf(\.gz)?(\.tbi|\.csi)?$
+^[^/]+\.csv$
+^[^/]+\.zip$
+^vcfs$
+^rare_disease$
+^tests/validation$
+^.*\.Rcheck$
+^.*\.DS_Store$
+# Root-level analysis scripts and deployment files are not package code.
+^[^/]+\.R$
+^scripts$
+^Dockerfile$
+^LICENSE\.md$
