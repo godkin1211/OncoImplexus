@@ -61,6 +61,7 @@ Collate:
     'debug_mixed_mechanisms.R'
     'diagnostic_tools.R'
     'enrichment_analysis.R'
+    'event_export.R'
     'function_criteria.R'
     'fusion_gene_prediction.R'
     'gene_annotation_utils.R'
