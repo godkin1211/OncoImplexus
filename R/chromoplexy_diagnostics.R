@@ -8,7 +8,7 @@
 #' Provides detailed diagnostic information about why chains were or weren't
 #' classified as chromoplexy, including threshold comparisons and evidence breakdown.
 #'
-#' @param result Chromoplexy detection result (from detect_chromoplexy or detect_chromoplexy_v2)
+#' @param result Chromoplexy detection result (from detect_chromoplexy())
 #' @param show_all_chains Show all chains (default: FALSE, only show likely/possible)
 #' @param verbose Print detailed information (default: TRUE)
 #'
@@ -212,10 +212,11 @@ diagnose_single_chain <- function(chain_row, result) {
 
 #' Compare two precomputed chromoplexy result objects
 #'
-#' Compares results from original and enhanced detection methods.
+#' Compares two detect_chromoplexy() results, e.g. from different parameter
+#' settings or package versions.
 #'
-#' @param result_v1 Result from detect_chromoplexy()
-#' @param result_v2 Result from detect_chromoplexy_v2()
+#' @param result_v1 First detect_chromoplexy() result
+#' @param result_v2 Second detect_chromoplexy() result
 #' @param verbose Print comparison (default: TRUE)
 #'
 #' @return Invisibly returns comparison data frame

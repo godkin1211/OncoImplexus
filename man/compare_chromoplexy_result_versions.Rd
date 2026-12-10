@@ -7,9 +7,9 @@
 compare_chromoplexy_result_versions(result_v1, result_v2, verbose = TRUE)
 }
 \arguments{
-\item{result_v1}{Result from detect_chromoplexy()}
+\item{result_v1}{First detect_chromoplexy() result}
 
-\item{result_v2}{Result from detect_chromoplexy_v2()}
+\item{result_v2}{Second detect_chromoplexy() result}
 
 \item{verbose}{Print comparison (default: TRUE)}
 }
@@ -17,5 +17,6 @@ compare_chromoplexy_result_versions(result_v1, result_v2, verbose = TRUE)
 Invisibly returns comparison data frame
 }
 \description{
-Compares results from original and enhanced detection methods.
+Compares two detect_chromoplexy() results, e.g. from different parameter
+settings or package versions.
 }

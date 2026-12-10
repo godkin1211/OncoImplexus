@@ -7,7 +7,7 @@
 diagnose_chromoplexy_detection(result, show_all_chains = FALSE, verbose = TRUE)
 }
 \arguments{
-\item{result}{Chromoplexy detection result (from detect_chromoplexy or detect_chromoplexy_v2)}
+\item{result}{Chromoplexy detection result (from detect_chromoplexy())}
 
 \item{show_all_chains}{Show all chains (default: FALSE, only show likely/possible)}
 
