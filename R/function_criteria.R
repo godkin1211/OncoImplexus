@@ -321,15 +321,18 @@ statistical_criteria <- function(input, genome) {
         }
 
         #-----------------------------------------------------
-        # Are there more SVs in a chrs than expected by chance?
+        # Are there more breakpoints in a chromosome than expected by chance?
         #-----------------------------------------------------
-        SVsnow_exp <- inter
-        idx_inter1 <- which(SVsnow_exp$chrom1 == cand)
-        idx_inter2 <- which(SVsnow_exp$chrom2 == cand)
-        nb_SVs_cand <- nrow(SVsnow_exp[unique(c(idx_inter1, idx_inter2)), ])
+        # ShatterSeek 1.1 counted only interchromosomal SVs here, and by this
+        # point `inter` may already be narrowed to the translocations touching
+        # this cluster (making the test n out of n). Its documentation
+        # describes a binomial test on all breakpoints of the chromosome
+        # against its mappable fraction, which is what is done here. A
+        # one-sided test is used because only enrichment is evidence.
+        nb_SVs_cand <- sum(SVs_all$chrom1 == cand) + sum(SVs_all$chrom2 == cand)
 
         if (nb_SVs_cand != 0) {
-            nb_SVs_all_sample <- nrow(SVsnow_exp)
+            nb_SVs_all_sample <- 2 * nrow(SVs_all)
 
             # Robust mapping probability calculation
             target_mappa <- if (genome == "hg38") info_mappa_hg38 else info_mappa
@@ -340,7 +343,8 @@ statistical_criteria <- function(input, genome) {
 
             if (length(idx_mappa) > 0) {
                 prob_cand <- target_mappa$tot[idx_mappa[1]] / sum(as.numeric(target_mappa$tot))
-                chr_enrich <- binom.test(nb_SVs_cand, nb_SVs_all_sample, p = prob_cand)$p.value
+                chr_enrich <- binom.test(nb_SVs_cand, nb_SVs_all_sample, p = prob_cand,
+                                         alternative = "greater")$p.value
                 summary$chr_breakpoint_enrichment[index_chromosome] <- chr_enrich
             } else {
                 summary$chr_breakpoint_enrichment[index_chromosome] <- NA

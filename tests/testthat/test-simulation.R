@@ -24,6 +24,22 @@ test_that("simulate_chromoanagenesis returns consistent SVs, CN and truth", {
     expect_identical(again$sv@pos1, sim$sv@pos1)
 })
 
+test_that("chromosomal breakpoint enrichment counts intrachromosomal SVs", {
+    # Regression: ShatterSeek 1.1 counted only translocations, so a purely
+    # intrachromosomal chromothripsis got NA and could never pass this test.
+    sim <- simulate_chromoanagenesis(n_chromothripsis = 1, n_chromoplexy = 0,
+                                     n_chromoanasynthesis = 0, n_background = 40,
+                                     decoys = character(0), ct_fragments = c(20, 20),
+                                     seed = 11)
+    ct_chrom <- sim$truth$events$chromosomes
+    ct <- suppressWarnings(detect_chromothripsis(
+        SV.sample = sim$sv, seg.sample = sim$cnv, genome = "hg38"))
+    row <- ct@chromSummary[ct@chromSummary$chrom == ct_chrom, ]
+    expect_equal(row$number_TRA, 0)
+    expect_false(is.na(row$chr_breakpoint_enrichment))
+    expect_lt(row$chr_breakpoint_enrichment, 0.05)
+})
+
 test_that("benchmark_events scores perfect calls and missed events", {
     sim <- simulate_chromoanagenesis(n_chromothripsis = 1, n_chromoplexy = 1,
                                      n_chromoanasynthesis = 1, n_background = 10,
