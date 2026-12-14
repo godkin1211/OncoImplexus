@@ -15,6 +15,14 @@
   breakpoint to belong to a single event per callset.
 * `flag_chromoanasynthesis_recurrence()` classifies chromoanasynthesis regions
   by cross-sample recurrence, taking diagnosis into account.
+* `simulate_chromoanagenesis()` plants chromothripsis, chromoplexy and
+  chromoanasynthesis events from published mechanistic models, along with
+  decoys that should not be called and background SVs. It returns SVs, CN
+  segments and the truth in the `extract_events()` layout.
+  `benchmark_events()` scores calls against that truth (per-mechanism recall
+  and precision, a mechanism confusion table and decoy calls).
+  `inst/benchmark/run_simulation_benchmark.R` runs replicated scenarios and,
+  if Verix is installed, also scores them with Verix.
 
 ## Changes in behavior
 
@@ -31,6 +39,29 @@
 * `SVs()` now raises an error when `sv_id` and the coordinates differ in
   length. It used to warn and renumber `sv_id` from 1, which silently broke
   the link between events, reports and exported VCFs and the original calls.
+* Changes calibrated with the simulation benchmark (30 replicates in each of
+  4 scenarios; DO17373 calls unchanged):
+  * Chromothripsis: the chromosomal breakpoint enrichment test counts all
+    breakpoints on the chromosome, as ShatterSeek documents it, instead of
+    only translocations (inherited from ShatterSeek 1.1). A purely
+    intrachromosomal event used to get `NA` and could pass the clustering
+    criterion only through the exponential test. The test is now one-sided.
+  * Chromoplexy: a chain is statistically significant only if every
+    same-chromosome link is closer than chance (the weakest link decides),
+    with Benjamini-Hochberg adjustment over the nearest-neighbour p-values of
+    all interchromosomal breakpoints in the sample. Before, a chain was
+    significant if its single best link was. Because the two junctions of a
+    balanced translocation are always about 1 bp apart, a reciprocal
+    translocation plus any translocation within ~10 Mb was called "Likely
+    chromoplexy". In a busy genome (400 background SVs), "Likely" precision
+    rose from 0.74 to 1.00 and recall went from 1.00 to 0.95. `fdr` now
+    reports the weakest link's adjusted p-value.
+  * Chromoanasynthesis: topology (tandem duplications, linked chains,
+    fold-backs) counts intrachromosomal SVs with at least one breakpoint in
+    the CN window. Before, both breakpoints had to fall inside it. The gradient
+    window covers only the monotonic part of the CN profile, so nested
+    duplications were never counted and almost no event reached "Likely"
+    (baseline recall 0.00, now 0.27, precision 0.92).
 * `BiocGenerics` and `foreach` are no longer in `Depends` (neither was used),
   so `library(OncoImplexus)` no longer attaches them. `MASS` and `tidyr` are
   no longer required. The cancer gene list cache now lives inside the package
