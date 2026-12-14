@@ -3,24 +3,22 @@ Type: Package
 Title: Integrated Detection of Complex Chromosomal Rearrangements in Cancer
 Version: 1.5.0
 Date: 2026-12-10
-Author: Chia-Chun Chiu, Wei-Sheng Wu, Chien-Feng Li
 Authors@R: c(
     person("Chia-Chun", "Chiu", role = c("aut", "cre"), email = "n28111021@gs.ncku.edu.tw", comment = "Package maintainer, Chromoplexy/Chromoanasynthesis algorithms"),
     person("Wei-Sheng", "Wu", role = "aut", comment = "Author"),
     person("Chien-Feng", "Li", role = "aut", comment = "Author"))
-Maintainer: Chia-Chun Chiu <n28111021@gs.ncku.edu.tw>
-Description: OncoImplexus is a comprehensive framework for detecting and classifying
-    complex chromosomal rearrangements (chromoanagenesis) in cancer genomes.
+Description: A framework for detecting and classifying complex
+    chromosomal rearrangements (chromoanagenesis) in cancer genomes.
     It integrates detection modules for Chromothripsis (adapted from ShatterSeek),
     Chromoplexy (novel graph-based chaining algorithm), and Chromoanasynthesis
     (topology-based replication analysis). Features include direct VCF support,
     advanced visualization (genome dashboards, circos plots), and mechanistic
     classification of mixed events.
-Depends: R (>= 4.0.0), methods, BiocGenerics, foreach, graph, S4Vectors
-Imports: GenomicRanges, IRanges, MASS, ggplot2, grid, gridExtra,
+Depends: R (>= 4.0.0), methods, graph, S4Vectors
+Imports: GenomicRanges, IRanges, ggplot2, grid, gridExtra,
     AnnotationDbi, GenomeInfoDb, GenomicFeatures,
     StructuralVariantAnnotation, patchwork, reshape2, rmarkdown,
-    scales, stats, utils, grDevices, graphics, tidyr, BSgenome, knitr,
+    scales, stats, utils, grDevices, graphics, BSgenome, knitr,
     kableExtra, DT, circlize, VariantAnnotation, data.table
 Suggests: vcfR, BSgenome.Hsapiens.UCSC.hg19,
     BSgenome.Hsapiens.UCSC.hg38, TxDb.Hsapiens.UCSC.hg19.knownGene,

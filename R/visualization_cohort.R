@@ -9,7 +9,6 @@
 #' @export
 plot_mechanism_prevalence <- function(summary_df, title = "Prevalence of Chromoanagenesis Mechanisms") {
     if (!requireNamespace("ggplot2", quietly = TRUE)) stop("ggplot2 is required.")
-    if (!requireNamespace("tidyr", quietly = TRUE)) stop("tidyr is required.")
     
     n_samples <- nrow(summary_df)
     

@@ -31,6 +31,10 @@
 * `SVs()` now raises an error when `sv_id` and the coordinates differ in
   length. It used to warn and renumber `sv_id` from 1, which silently broke
   the link between events, reports and exported VCFs and the original calls.
+* `BiocGenerics` and `foreach` are no longer in `Depends` (neither was used),
+  so `library(OncoImplexus)` no longer attaches them. `MASS` and `tidyr` are
+  no longer required. The cancer gene list cache now lives inside the package
+  instead of `.GlobalEnv`.
 
 ## Removed
 

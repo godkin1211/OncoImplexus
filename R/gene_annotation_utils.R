@@ -1,10 +1,13 @@
 #' @include chromoanagenesis_integrated.R
 NULL
 
+# Package-private cache: never write into the user's global environment.
+.cancer_gene_cache <- new.env(parent = emptyenv())
+
 load_cancer_genes <- function() {
-    # 1. Check if the data is already available in the global option/cache to avoid repeated IO
-    if (exists(".cancerGeneCache", envir = .GlobalEnv)) {
-        return(get(".cancerGeneCache", envir = .GlobalEnv))
+    # 1. Reuse the list loaded earlier in this session to avoid repeated IO
+    if (!is.null(.cancer_gene_cache$genes)) {
+        return(.cancer_gene_cache$genes)
     }
     
     # 2. Try multiple possible paths for the TSV file
@@ -29,7 +32,7 @@ load_cancer_genes <- function() {
                 if ("Hugo_Symbol" %in% colnames(df)) {
                     message(sprintf("Successfully loaded %d genes from %s", nrow(df), p))
                     # Cache it
-                    assign(".cancerGeneCache", df, envir = .GlobalEnv)
+                    .cancer_gene_cache$genes <- df
                     return(df)
                 }
             }, error = function(e) {
@@ -46,7 +49,7 @@ load_cancer_genes <- function() {
         if (exists("cancerGeneList", envir = env)) {
             df <- get("cancerGeneList", envir = env)
             colnames(df) <- gsub("[[:space:].]+", "_", colnames(df))
-            assign(".cancerGeneCache", df, envir = .GlobalEnv)
+            .cancer_gene_cache$genes <- df
             return(df)
         }
     }

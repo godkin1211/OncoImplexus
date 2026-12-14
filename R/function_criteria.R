@@ -24,10 +24,6 @@
 }
 
 statistical_criteria <- function(input, genome) {
-    if (!requireNamespace("MASS", quietly = TRUE)) {
-        stop("Package 'MASS' needed for this function to work. Please install it.", call. = FALSE)
-    }
-
     summary <- data.frame(
         chrom = input@chromSummary$chrom,
         clusterSize = input@chromSummary$clusterSize
