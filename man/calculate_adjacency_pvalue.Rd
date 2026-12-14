@@ -9,15 +9,16 @@ calculate_adjacency_pvalue(distance, mu, genome_size)
 \arguments{
 \item{distance}{Observed distance between breakpoints}
 
-\item{mu}{Local rearrangement rate}
+\item{mu}{Breakpoint density per Mb}
 
-\item{genome_size}{Genome size}
+\item{genome_size}{Genome size (unused; kept for compatibility)}
 }
 \value{
 P-value
 }
 \description{
-Calculates the probability that two independent breakpoints would occur
-within the observed distance by chance.
+Probability that, among breakpoints scattered uniformly at density
+\code{mu} per Mb, at least one falls within \code{distance} of a given
+breakpoint on either side.
 }
 \keyword{internal}

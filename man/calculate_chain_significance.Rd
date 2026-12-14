@@ -21,10 +21,28 @@ calculate_chain_significance(
 \item{fdr_threshold}{FDR threshold for significance}
 }
 \value{
-List with p-values and significance assessment
+List with \code{pvalue} (Fisher combination of the link p-values,
+  descriptive), \code{fdr} (the largest adjusted link p-value),
+  \code{is_significant}, per-link raw and adjusted p-values, the mean link
+  distance and the breakpoint density \code{mu} (per Mb).
 }
 \description{
-Implements nearest-neighbor testing similar to ChainFinder.
-Tests whether breakpoints in the chain are closer than expected by chance.
+Nearest-neighbour proximity test in the spirit of ChainFinder (Baca et al.
+2013). A chain alternates translocation edges (the SVs themselves) with
+links between breakpoints on the same chromosome; only the links are
+evidence that the translocations belong together. For a link of length
+\eqn{d}, the null probability that some breakpoint of a sample with
+breakpoint density \eqn{\rho} (all interchromosomal breakpoints, uniform
+over the genome) falls within \eqn{d} on either side is
+\eqn{1 - e^{-2 d \rho}}.
+}
+\details{
+Because the chain search examines the neighbourhood of every breakpoint,
+each link is Benjamini-Hochberg adjusted within the family of
+nearest-neighbour p-values of all interchromosomal breakpoints in the
+sample (see \code{sample_nn_pvalues}), not within this chain's few links.
+A chain is significant only if every link is (the weakest link decides):
+one tight pair, such as the two junctions of a balanced translocation,
+cannot carry a chain whose other links are no closer than chance.
 }
 \keyword{internal}
