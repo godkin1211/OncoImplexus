@@ -67,6 +67,7 @@ Collate:
     'quality_control.R'
     'report_generation.R'
     'scoring_functions.R'
+    'simulation.R'
     'structural_variant_annotation_support.R'
     'survival_analysis.R'
     'vcf_parsers.R'
