@@ -47,3 +47,17 @@ test_that("a chain of tight links is significant", {
     expect_length(res$pvalues_per_edge, 2)
     expect_true(res$is_significant)
 })
+
+test_that("chromoanasynthesis topology counts SVs with one breakpoint in the window", {
+    # Nested duplications give a pyramid CN profile; the gradient window
+    # covers only its rising half, so each DUP's right breakpoint is outside.
+    # Spans 0.3-0.9 Mb: tandem duplications are counted below 1 Mb.
+    starts <- c(1.0e6, 1.1e6, 1.2e6, 1.3e6)
+    ends <- c(1.9e6, 1.8e6, 1.7e6, 1.6e6)
+    sv <- data.frame(chrom1 = "7", pos1 = starts, chrom2 = "7", pos2 = ends,
+                     strand1 = "-", strand2 = "+", SVtype = "DUP",
+                     stringsAsFactors = FALSE)
+    window <- list(list(chrom = "7", start = 0.9e6, end = 1.45e6))
+    topo <- analyze_sv_topology(sv, window)[[1]]
+    expect_equal(topo$n_tandem_dups, 4)
+})

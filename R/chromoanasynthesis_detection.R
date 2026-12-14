@@ -420,14 +420,16 @@ analyze_sv_topology <- function(SV.sample, gradient_regions) {
     for (i in 1:length(gradient_regions)) {
         region <- gradient_regions[[i]]
 
-        # Extract SVs in this region (Intra-chromosomal only for topology)
+        # Intrachromosomal SVs with a breakpoint in the window. The gradient
+        # search keeps only the monotonic part of a CN profile, so the SVs
+        # that create the window's CN steps often have their other breakpoint
+        # outside it (e.g. nested duplications, whose profile is a pyramid);
+        # requiring both breakpoints inside discarded exactly those SVs.
+        in_win <- function(p) p >= region$start & p <= region$end
         region_svs <- SV.sample[
             SV.sample$chrom1 == region$chrom &
             SV.sample$chrom2 == region$chrom &
-            SV.sample$pos1 >= region$start &
-            SV.sample$pos1 <= region$end &
-            SV.sample$pos2 >= region$start &
-            SV.sample$pos2 <= region$end,
+            (in_win(SV.sample$pos1) | in_win(SV.sample$pos2)),
         ]
         
         # 1. Tandem Duplications
