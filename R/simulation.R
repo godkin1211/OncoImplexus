@@ -173,6 +173,21 @@ sim_decoy <- function(state, type) {
         e <- s + stats::runif(1, 1e5, 5e5)
         sv <- sim_sv_table(loc$chrom, s, "-", loc$chrom, e, "+")
         cn <- data.frame(chrom = loc$chrom, start = s, end = e, delta = 4)
+    } else if (type == "repeat_artifact") {
+        # Alignment ambiguity in a repeat: 2-5 interchromosomal calls whose
+        # breakends pile up within a few hundred bp with the same orientation,
+        # each pointing to an unrelated partner locus.
+        loc <- sim_place(state, 1000)
+        if (is.null(loc)) return(NULL)
+        n <- sample(2:5, 1)
+        partners <- sample(setdiff(names(state$lengths), loc$chrom), n, TRUE)
+        sv <- sim_sv_table(chrom1 = rep(loc$chrom, n),
+                           pos1 = loc$start + sort(stats::runif(n, 0, 300)),
+                           strand1 = sample(c("+", "-"), 1),
+                           chrom2 = partners,
+                           pos2 = stats::runif(n, 1e6, state$lengths[partners] - 2e6),
+                           strand2 = sample(c("+", "-"), n, TRUE))
+        cn <- NULL
     } else {
         stop("unknown decoy type: ", type)
     }
@@ -243,7 +258,8 @@ sim_cn_segments <- function(lengths, deltas) {
 #' @param n_background Number of background SVs.
 #' @param decoys Decoy events to plant; any of
 #'   \code{"reciprocal_translocation"}, \code{"deletion_cluster"},
-#'   \code{"focal_amplification"}.
+#'   \code{"focal_amplification"}, \code{"repeat_artifact"} (2-5 same-orientation
+#'   interchromosomal calls piled up at one repeat locus).
 #' @param ct_fragments Range (min, max) of fragments per chromothripsis event.
 #' @param ct_region_size Range of chromothripsis region sizes (bp).
 #' @param ct_retain_fraction Fraction of fragments retained.
@@ -313,7 +329,8 @@ simulate_chromoanagenesis <- function(n_chromothripsis = 1,
                                    runi(cs_region_size), cs_inverted_fraction),
             sprintf("TRUE_CS_%d", i), "chromoanasynthesis")
     }
-    for (d in decoys) add(sim_decoy(state, d), sprintf("DECOY_%s", d), d, TRUE)
+    decoy_ids <- make.unique(sprintf("DECOY_%s", decoys), sep = "_")
+    for (i in seq_along(decoys)) add(sim_decoy(state, decoys[i]), decoy_ids[i], decoys[i], TRUE)
 
     bg <- sim_background(lengths, n_background)
 

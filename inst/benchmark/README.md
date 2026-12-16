@@ -19,6 +19,8 @@ are pooled over replicates.
 | `small_events` | CT 8–12 fragments, CP 3 chromosomes, CS 3–4 duplications |
 | `busy_genome` | 400 background SVs |
 | `no_deletion_bridges` | CP junctions are balanced (no deletion bridges) |
+| `germline` | `germline_mode = TRUE`; adds three repeat-region artifact decoys |
+| `germline_no_bridges` | as `germline`, with balanced CP junctions |
 
 ## Results (v1.5.0, 30 replicates, 60 events per mechanism and scenario)
 
@@ -46,6 +48,39 @@ chromothripsis enrichment test, the weakest-link test for chromoplexy chains,
 and how chromoanasynthesis counts SVs in its topology criterion. Before those
 changes, Likely CS recall was 0.00 and, in the busy genome, Likely CP precision
 was 0.74, with balanced translocations called Likely CP in 20 of 120 samples.
+
+## Germline mode
+
+`germline_mode = TRUE` removes interchromosomal breakpoints that pile up
+locally, as repeat-region mapping artifacts do. Up to 1.5.0 this pre-filter
+also removed every balanced break, because the two junctions of a balanced
+break are a few bp apart. From 1.5.1 a pair of opposite-orientation breakends
+is kept.
+
+Interchromosomal SVs removed by the pre-filter (30 replicates per scenario):
+
+| Origin | 1.5.0 | 1.5.1 |
+|---|---|---|
+| Chromoplexy (with deletion bridges) | 72% | 0% |
+| Chromoplexy (no deletion bridges) | 100% | 0% |
+| Reciprocal translocation decoy | 100% | 0% |
+| Repeat-region artifact decoy | 100% | 100% |
+| Background translocations | 0% | 0% |
+
+| Mechanism | Scenario | Likely recall 1.5.0 → 1.5.1 | Likely precision 1.5.1 | Possible recall 1.5.0 → 1.5.1 | Possible precision 1.5.1 |
+|---|---|---|---|---|---|
+| CP | germline | 0.12 → 0.73 | 1.00 | 0.13 → 0.75 | 1.00 |
+| CP | germline_no_bridges | 0.00 → 0.68 | 1.00 | 0.00 → 0.80 | 1.00 |
+| CT | germline | 0.62 | 1.00 | 0.65 | 0.87 |
+| CS | germline | 0.28 | 0.97 | 0.75 | 0.84 |
+
+All the missed germline CP chains span 3 chromosomes. Germline mode requires 4
+(`min_chromoplexy_chromosomes = 4`); chains of 4–6 chromosomes were all
+detected. Reciprocal translocations are kept in the data but are not called
+chromoplexy. The repeat artifacts are synthetic: their only features are
+same-orientation calls or 3–5 calls at one locus, which is what the filter
+tests. These numbers show the filter no longer removes balanced breaks. They
+do not show how well it removes artifacts in real germline data.
 
 ## Reading these numbers
 

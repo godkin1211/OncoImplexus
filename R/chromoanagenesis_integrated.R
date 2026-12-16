@@ -39,7 +39,9 @@
 #'   repeat-region/segmental-duplication noise. When TRUE, breakpoints that
 #'   locally cluster within \code{germline_artifact_window} bp (see
 #'   \code{\link{flag_locally_clustered_breakpoints}}) are removed before any
-#'   detection runs, and \code{min_chromoplexy_chromosomes}/\code{max_neighbors}
+#'   detection runs; a single balanced break (two opposite-orientation
+#'   breakends, as in a reciprocal translocation or a chromoplexy junction)
+#'   is kept. In addition, \code{min_chromoplexy_chromosomes}/\code{max_neighbors}
 #'   default to stricter values unless explicitly overridden. The removed
 #'   breakpoint report is returned in \code{result$germline_qc}. It also sets
 #'   \code{detect_chromoanasynthesis()}'s \code{require_topology_evidence = TRUE},

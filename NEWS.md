@@ -1,3 +1,32 @@
+# OncoImplexus 1.5.1
+
+## Bug fixes
+
+* `germline_mode = TRUE` no longer removes balanced translocations.
+  Its pre-filter, `flag_locally_clustered_breakpoints()`, flagged any two
+  interchromosomal SVs within 1 kb. The two junctions of every balanced break
+  fall within a few bp of each other, so it removed every reciprocal
+  translocation and every chromoplexy junction without a deletion bridge.
+  A cluster of exactly two SVs with opposite orientations (the two sides of
+  one double-strand break) is now kept. Same-orientation duplicate calls and
+  piles of three or more calls are still removed. Use
+  `keep_balanced_breaks = FALSE` for the old behavior.
+  In the new germline benchmark scenarios, chromoplexy recall at the Likely
+  level rose from 0.12 to 0.73 (from 0.00 to 0.68 without deletion bridges),
+  with precision 1.00. Every remaining miss is a 3-chromosome chain, which
+  germline mode excludes by design (`min_chromoplexy_chromosomes = 4`).
+  Somatic analyses are not affected.
+
+## New features
+
+* `simulate_chromoanagenesis()` has a `"repeat_artifact"` decoy: 2-5
+  same-orientation interchromosomal calls piled up at one locus. Decoys can be
+  repeated.
+* The simulation benchmark has two germline scenarios (`germline`,
+  `germline_no_bridges`), run with `germline_mode = TRUE`, and reports what the
+  germline pre-filter removed in `germline_filter.csv`. A fourth argument runs a
+  subset of scenarios.
+
 # OncoImplexus 1.5.0
 
 ## New features

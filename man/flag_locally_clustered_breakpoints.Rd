@@ -5,7 +5,12 @@
 \title{Flag inter-chromosomal breakpoints that cluster unusually tightly within
 a single sample}
 \usage{
-flag_locally_clustered_breakpoints(SV.sample, window = 1000, min_count = 2)
+flag_locally_clustered_breakpoints(
+  SV.sample,
+  window = 1000,
+  min_count = 2,
+  keep_balanced_breaks = TRUE
+)
 }
 \arguments{
 \item{SV.sample}{An SVs object.}
@@ -15,12 +20,18 @@ chromosome are considered part of the same cluster. Default 1000.}
 
 \item{min_count}{Minimum number of distinct SV records in a cluster
 before it is flagged. Default 2.}
+
+\item{keep_balanced_breaks}{Logical. Keep clusters that are a single
+balanced break (two SVs, opposite orientations). Default TRUE; set FALSE
+for the behavior before OncoImplexus 1.5.1, which removed reciprocal
+translocations and bridge-less chromoplexy junctions.}
 }
 \value{
 A list with \code{flagged_sv_ids} (character vector of
   \code{sv_id} values with at least one breakend in a flagged cluster)
   and \code{clusters} (a data frame describing each flagged cluster:
-  chrom, start, end, n_sv, sv_ids).
+  chrom, start, end, n_sv, sv_ids). \code{balanced_breaks} gives the
+  number of clusters kept as balanced breaks.
 }
 \description{
 Chromoplexy chain-finding builds its translocation graph from
@@ -43,4 +54,12 @@ Intra-chromosomal clustering (small tandem DELs/DUPs/INVs sitting close
 together) is deliberately left untouched: it is exactly the kind of local
 signal chromothripsis and chromoanasynthesis detection legitimately rely
 on, and both already have their own statistical/structural gates.
+
+A cluster of exactly two breakends from two different SVs with opposite
+orientations (one \code{+}, one \code{-}) is kept by default: those are the
+two sides of a single double-strand break, each joined to a partner, which
+is what every balanced (reciprocal) translocation and every chromoplexy
+junction without a deletion bridge looks like. Repeat-region artifacts
+instead give same-orientation calls of one junction, or three or more
+calls at one locus.
 }

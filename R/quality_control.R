@@ -125,28 +125,45 @@ assess_data_quality <- function(SV.sample, CNV.sample = NULL, genome = "hg19") {
 #' signal chromothripsis and chromoanasynthesis detection legitimately rely
 #' on, and both already have their own statistical/structural gates.
 #'
+#' A cluster of exactly two breakends from two different SVs with opposite
+#' orientations (one \code{+}, one \code{-}) is kept by default: those are the
+#' two sides of a single double-strand break, each joined to a partner, which
+#' is what every balanced (reciprocal) translocation and every chromoplexy
+#' junction without a deletion bridge looks like. Repeat-region artifacts
+#' instead give same-orientation calls of one junction, or three or more
+#' calls at one locus.
+#'
 #' @param SV.sample An SVs object.
 #' @param window Window size in bp within which breakpoints on the same
 #'   chromosome are considered part of the same cluster. Default 1000.
 #' @param min_count Minimum number of distinct SV records in a cluster
 #'   before it is flagged. Default 2.
+#' @param keep_balanced_breaks Logical. Keep clusters that are a single
+#'   balanced break (two SVs, opposite orientations). Default TRUE; set FALSE
+#'   for the behavior before OncoImplexus 1.5.1, which removed reciprocal
+#'   translocations and bridge-less chromoplexy junctions.
 #' @return A list with \code{flagged_sv_ids} (character vector of
 #'   \code{sv_id} values with at least one breakend in a flagged cluster)
 #'   and \code{clusters} (a data frame describing each flagged cluster:
-#'   chrom, start, end, n_sv, sv_ids).
+#'   chrom, start, end, n_sv, sv_ids). \code{balanced_breaks} gives the
+#'   number of clusters kept as balanced breaks.
 #' @export
-flag_locally_clustered_breakpoints <- function(SV.sample, window = 1000, min_count = 2) {
+flag_locally_clustered_breakpoints <- function(SV.sample, window = 1000, min_count = 2,
+                                               keep_balanced_breaks = TRUE) {
     if (!is(SV.sample, "SVs")) stop("SV.sample must be an SVs object")
 
     inter_chr <- SV.sample@chrom1 != SV.sample@chrom2
     sides <- unique(rbind(
         data.frame(chrom = SV.sample@chrom1[inter_chr], pos = SV.sample@pos1[inter_chr],
+                  strand = SV.sample@strand1[inter_chr],
                   sv_id = SV.sample@sv_id[inter_chr], stringsAsFactors = FALSE),
         data.frame(chrom = SV.sample@chrom2[inter_chr], pos = SV.sample@pos2[inter_chr],
+                  strand = SV.sample@strand2[inter_chr],
                   sv_id = SV.sample@sv_id[inter_chr], stringsAsFactors = FALSE)
     ))
 
     cluster_rows <- list()
+    n_balanced <- 0L
     for (ch in unique(sides$chrom)) {
         sub <- sides[sides$chrom == ch, , drop = FALSE]
         if (nrow(sub) < min_count) next
@@ -158,7 +175,12 @@ flag_locally_clustered_breakpoints <- function(SV.sample, window = 1000, min_cou
         split_sub <- split(sub, cluster_id)
         for (grp in split_sub) {
             n_unique_sv <- length(unique(grp$sv_id))
-            if (n_unique_sv >= min_count) {
+            # The two sides of one double-strand break: two SVs, one breakend
+            # each, facing opposite ways.
+            balanced <- keep_balanced_breaks && n_unique_sv == 2 && nrow(grp) == 2 &&
+                setequal(grp$strand, c("+", "-"))
+            if (balanced) n_balanced <- n_balanced + 1L
+            if (n_unique_sv >= min_count && !balanced) {
                 cluster_rows[[length(cluster_rows) + 1]] <- data.frame(
                     chrom = ch,
                     start = min(grp$pos),
@@ -172,12 +194,14 @@ flag_locally_clustered_breakpoints <- function(SV.sample, window = 1000, min_cou
     }
 
     if (length(cluster_rows) == 0) {
-        return(list(flagged_sv_ids = character(0), clusters = data.frame()))
+        return(list(flagged_sv_ids = character(0), clusters = data.frame(),
+                    balanced_breaks = n_balanced))
     }
 
     clusters <- do.call(rbind, cluster_rows)
     clusters <- clusters[order(-clusters$n_sv, clusters$chrom, clusters$start), , drop = FALSE]
     flagged_sv_ids <- unique(unlist(strsplit(clusters$sv_ids, ",", fixed = TRUE)))
 
-    list(flagged_sv_ids = flagged_sv_ids, clusters = clusters)
+    list(flagged_sv_ids = flagged_sv_ids, clusters = clusters,
+         balanced_breaks = n_balanced)
 }

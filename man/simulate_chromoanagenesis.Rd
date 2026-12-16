@@ -31,7 +31,8 @@ of each mechanism to plant.}
 
 \item{decoys}{Decoy events to plant; any of
 \code{"reciprocal_translocation"}, \code{"deletion_cluster"},
-\code{"focal_amplification"}.}
+\code{"focal_amplification"}, \code{"repeat_artifact"} (2-5 same-orientation
+interchromosomal calls piled up at one repeat locus).}
 
 \item{ct_fragments}{Range (min, max) of fragments per chromothripsis event.}
 
