@@ -103,7 +103,20 @@ read_sv_vcf <- function(vcf_file,
                      conditionMessage(sva_error))
             }
         } else if (!is.null(bnd_svs) && length(bnd_svs@chrom1) > 0) {
-            new_bnd <- !bnd_svs@sv_id %in% svs@sv_id
+            # A paired BND appears in the VCF as two mate records but in `svs`
+            # under one id only, so matching on id would re-add the second
+            # mate as a duplicate SV. Match on the junction instead (both
+            # breakends, order ignored) and keep one record per junction.
+            junction_key <- function(c1, p1, c2, p2) {
+                a <- paste(c1, p1, sep = ":")
+                b <- paste(c2, p2, sep = ":")
+                ifelse(a <= b, paste(a, b), paste(b, a))
+            }
+            known <- junction_key(svs@chrom1, svs@pos1, svs@chrom2, svs@pos2)
+            bnd_key <- junction_key(bnd_svs@chrom1, bnd_svs@pos1,
+                                    bnd_svs@chrom2, bnd_svs@pos2)
+            new_bnd <- !bnd_svs@sv_id %in% svs@sv_id &
+                !bnd_key %in% known & !duplicated(bnd_key)
             if (any(new_bnd)) {
                 svs <- SVs(
                     chrom1 = c(svs@chrom1, bnd_svs@chrom1[new_bnd]),
@@ -200,7 +213,10 @@ read_sv_vcf <- function(vcf_file,
     infer_bnd_strands <- function(alt) {
         first_char <- substr(alt, 1, 1)
         local_strand <- ifelse(first_char %in% c("[", "]"), "-", "+")
-        remote_strand <- ifelse(grepl("[", alt, fixed = TRUE), "+", "-")
+        # t[p[ and [p[t join the sequence to the RIGHT of p, so the remote
+        # breakend is "-"; ]p] joins the sequence to its left, "+". This is
+        # the convention StructuralVariantAnnotation uses for paired BNDs.
+        remote_strand <- ifelse(grepl("[", alt, fixed = TRUE), "-", "+")
         c(local_strand, remote_strand)
     }
 
@@ -274,7 +290,8 @@ read_sv_vcf <- function(vcf_file,
         pos1 = pos1[keep],
         chrom2 = chrom2[keep],
         pos2 = pos2[keep],
-        SVtype = rep("TRA", sum(keep)),
+        SVtype = mapply(.infer_sv_type_from_strands, chrom1[keep], chrom2[keep],
+                        strand1[keep], strand2[keep], USE.NAMES = FALSE),
         strand1 = strand1[keep],
         strand2 = strand2[keep],
         sv_id = sv_id[keep]

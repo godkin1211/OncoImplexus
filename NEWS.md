@@ -1,3 +1,25 @@
+# OncoImplexus 1.5.2
+
+## Bug fixes
+
+* `read_sv_vcf()` no longer reads paired BND records twice. Callers such as
+  DRAGEN and Manta write each BND junction as two mate records.
+  StructuralVariantAnnotation pairs them into one SV, but the fallback that
+  adds unpaired BNDs matched only on record id, so it added the second mate
+  of every pair as a separate SV. Every BND junction, intra- and
+  interchromosomal, was counted twice (in one DRAGEN sample, 2,071 SVs >= 1 kb
+  instead of 1,505). The duplicates inflated chromoanasynthesis and
+  chromothripsis evidence. In `germline_mode` they made every translocation
+  look like a same-orientation duplicate call, so all translocations were
+  removed and no chromoplexy could be found. BND records are now matched on
+  the junction (both breakends), and only truly unpaired records are added.
+  This affects any BND-style SV VCF read since 1.1.0. Re-run analyses of such
+  VCFs.
+* Unpaired BND records now get the remote strand right. The strand of the
+  mate breakend was inverted relative to StructuralVariantAnnotation (`t[p[`
+  gave `+` instead of `-`). Intrachromosomal unpaired BNDs are now typed
+  DEL/DUP/h2hINV/t2tINV from their strands instead of all being labelled TRA.
+
 # OncoImplexus 1.5.1
 
 ## Bug fixes
